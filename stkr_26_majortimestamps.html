@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Flight Path – Major Event Timestamps</title>
+<style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#5b6678;--acc:#c0392b;--card:#f5f7fa;--bd:#dde2ea}
+@media(prefers-color-scheme:dark){:root{--bg:#12161d;--fg:#e8ebf0;--mut:#9aa5b5;--acc:#ff7a6b;--card:#1a2029;--bd:#2c3542}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:1.8rem;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 20px;margin:16px 0}
+.card h2{margin:0;font-size:1.2rem;color:var(--acc)}
+.cd{color:var(--mut);font-size:.9rem;margin:2px 0 10px}
+.local{font-size:1.15rem;font-weight:600;margin:6px 0 12px;padding:10px 12px;border:2px solid var(--acc);border-radius:8px}
+.local small{display:block;font-weight:400;color:var(--mut);font-size:.8rem}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-top:1px solid var(--bd);vertical-align:top}
+td:first-child{color:var(--mut);width:34%}
+.utc{color:var(--mut);font-size:.85rem}
+select{padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);font:inherit}
+</style></head><body><main>
+<h1>Major Event Timestamps</h1>
+<p class="sub">Estimates, shown in your local time and other time zones. Your zone: <strong id="tz">…</strong></p>
+<p class="sub">Add a zone: <select id="extra"><option value="">None</option></select></p>
+<div id="events"><noscript><p>Enable JavaScript to see local times. Preparation: Dec 24, 2026 8:00 UTC. Launch: Dec 24, 2026 11:00 UTC. Land: Dec 25, 2026 10:00–10:30 UTC.</p></noscript></div>
+<script>
+var EVENTS=[
+ {name:"Preparation Estimation",start:Date.UTC(2026,11,24,8,0,0)},
+ {name:"Launch Estimation",start:Date.UTC(2026,11,24,11,0,0)},
+ {name:"Land Estimation",start:Date.UTC(2026,11,25,10,0,0),end:Date.UTC(2026,11,25,10,30,0)}
+];
+var ZONES=[["UTC","UTC"],["Eastern (ET)","America/New_York"],["Pacific (PT)","America/Los_Angeles"],["London (GMT)","Europe/London"],["Tokyo (JST)","Asia/Tokyo"]];
+var MORE=[["Central (CT)","America/Chicago"],["Mountain (MT)","America/Denver"],["Hawaii","Pacific/Honolulu"],["São Paulo","America/Sao_Paulo"],["Paris / Berlin","Europe/Paris"],["Moscow","Europe/Moscow"],["Dubai","Asia/Dubai"],["India (IST)","Asia/Kolkata"],["Shanghai","Asia/Shanghai"],["Sydney","Australia/Sydney"],["Auckland","Pacific/Auckland"]];
+var local="UTC";try{local=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"}catch(e){}
+document.getElementById("tz").textContent=local.replace(/_/g," ");
+function f(ms,zone,withDate){
+ var o={timeZone:zone,hour:"numeric",minute:"2-digit",timeZoneName:"short"};
+ if(withDate){o.weekday="short";o.month="short";o.day="numeric"}
+ try{return new Intl.DateTimeFormat(undefined,o).format(ms)}catch(e){return "n/a"}
+}
+function fullLocal(ms){
+ try{return new Intl.DateTimeFormat(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(ms)}catch(e){return new Date(ms).toString()}
+}
+function range(ev,zone){
+ if(!ev.end)return f(ev.start,zone,true);
+ var a=f(ev.start,zone,true),b=f(ev.end,zone,false);
+ return a+" – "+b;
+}
+function localRange(ev){
+ if(!ev.end)return fullLocal(ev.start);
+ var t=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+ return fullLocal(ev.start)+" – "+t.format(ev.end);
+}
+var extra=document.getElementById("extra");
+MORE.forEach(function(z){var o=document.createElement("option");o.value=z[1];o.textContent=z[0];extra.appendChild(o)});
+function cd(ms){
+ var d=ms-Date.now();
+ if(d<=0)return "Already passed";
+ var s=Math.floor(d/1000),dd=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
+ return "In "+dd+"d "+h+"h "+m+"m "+ss+"s";
+}
+function render(){
+ var zs=ZONES.slice();
+ if(extra.value)zs.push([extra.options[extra.selectedIndex].textContent,extra.value]);
+ var h="";
+ EVENTS.forEach(function(ev,i){
+  h+='<div class="card"><h2>'+ev.name+'</h2><div class="cd" data-i="'+i+'"></div>';
+  h+='<div class="local">'+localRange(ev)+'<small>Your local time ('+local.replace(/_/g," ")+')</small></div><table>';
+  zs.forEach(function(z){h+="<tr><td>"+z[0]+"</td><td>"+range(ev,z[1])+"</td></tr>"});
+  h+="</table></div>";
+ });
+ document.getElementById("events").innerHTML=h;
+ tick();
+}
+function tick(){
+ document.querySelectorAll(".cd").forEach(function(el){el.textContent=cd(EVENTS[+el.dataset.i].start)});
+}
+extra.addEventListener("change",render);
+render();setInterval(tick,1000);
+</script>
+</main></body></html>
